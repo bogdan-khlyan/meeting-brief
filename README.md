@@ -143,7 +143,7 @@ curl -i http://localhost:3000/api/brief \
 ### Подготовка к первому запуску
 
 1. В GitLab откройте **Settings → CI/CD → Runners** и убедитесь, что проекту доступен runner `clients-prod`. На хосте нужны Docker с BuildKit, Compose v2 и curl.
-2. Защитите ветку `main`. В **Settings → CI/CD → Variables** добавьте `LLM_API_KEY` как защищённую и маскируемую переменную для окружения `production`. Ключ нужен только контейнеру Fastify. При необходимости задайте `DAILY_LIMIT` и `LLM_MODEL`.
+2. Защитите ветку `main`. На сервере создайте `/opt/meeting-brief/.env` с переменными `LLM_API_KEY`, `LLM_MODEL` и `DAILY_LIMIT`. Для каталога задайте права `750`, для файла — `640`, владелец и группа — `root:gitlab-runner`. Compose читает файл при запуске и передаёт эти переменные только Fastify.
 3. Направьте HTTPS-трафик с домена приложения на `127.0.0.1:4320`. Порт Fastify доступен только внутри сети [Compose](compose.yaml). Прокси должен перезаписывать `X-Real-IP`, поскольку Next.js передаёт этот адрес в Fastify для ограничения запросов.
 
 <details>

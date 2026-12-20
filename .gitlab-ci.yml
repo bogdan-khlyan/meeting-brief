@@ -14,8 +14,8 @@ production:
     - export RELEASE="$CI_COMMIT_SHA"
     - docker build --target server -t "meeting-brief-server:$RELEASE" .
     - docker build --target web -t "meeting-brief-web:$RELEASE" .
-    - docker compose config --quiet
-    - docker compose up -d --no-build --pull never --wait --wait-timeout 120
+    - docker compose --env-file /opt/meeting-brief/.env config --quiet
+    - docker compose --env-file /opt/meeting-brief/.env up -d --no-build --pull never --wait --wait-timeout 120
     # Пустой запрос должен дойти до валидации Fastify без вызова DeepSeek.
     - |
       status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' \
