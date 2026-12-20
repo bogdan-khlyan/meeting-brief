@@ -1,0 +1,93 @@
+@use 'mixins' as ui;
+
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.inner {
+  height: 78px;
+}
+
+.brand {
+  @include ui.row(11px);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.9px;
+}
+
+.logo {
+  @include ui.row(8px);
+  background: var(--accent);
+  border-radius: 11px;
+  color: white;
+  @include ui.square(37px);
+  justify-content: center;
+}
+
+.logo svg {
+  @include ui.square(26px);
+  stroke-width: 2.5;
+}
+
+.help p {
+  margin-top: 9px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.help {
+  padding: 28px;
+  max-width: min(460px, 94%);
+  border: none;
+  border-radius: var(--radius-card);
+  color: inherit;
+}
+
+.help::backdrop {
+  background: #25211d66;
+}
+
+@include ui.mobile {
+  .inner {
+    height: 62px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 9px;
+  }
+  .logo {
+    @include ui.square(33px);
+    border-radius: 10px;
+  }
+  .helpButton {
+    @include ui.square(44px);
+    justify-content: center;
+    margin-right: -9px;
+
+    span {
+      display: none;
+    }
+    svg {
+      @include ui.square(23px);
+    }
+  }
+  .help {
+    position: fixed;
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    padding: 14px 20px max(26px, env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    overscroll-behavior: contain;
+
+    button {
+      @include ui.square(44px);
+      justify-content: center;
+    }
+    h2 {
+      font-size: 20px;
+    }
+  }
+}

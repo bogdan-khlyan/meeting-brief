@@ -1,0 +1,37 @@
+name: meeting-brief
+
+services:
+  server:
+    image: meeting-brief-server:${RELEASE:?Set RELEASE to a commit SHA}
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "4000"
+      TRUST_PROXY: "true"
+      LLM_API_KEY: ${LLM_API_KEY:?Set LLM_API_KEY}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-v4-pro}
+      DAILY_LIMIT: ${DAILY_LIMIT:-100}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 15s
+      start_period: 15s
+      timeout: 5s
+      retries: 3
+
+  web:
+    image: meeting-brief-web:${RELEASE:?Set RELEASE to a commit SHA}
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    environment:
+      API_ORIGIN: http://server:4000
+      FORWARD_IP: "true"
+    ports:
+      - "127.0.0.1:4320:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 15s
+      start_period: 20s
+      timeout: 5s
+      retries: 3

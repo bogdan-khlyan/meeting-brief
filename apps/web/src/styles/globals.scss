@@ -1,0 +1,69 @@
+@use 'reset';
+@use 'variables';
+@use 'mixins' as ui;
+
+body {
+  background: var(--page);
+  color: var(--text);
+  font: 500 15px/1.55 var(--font-body);
+}
+
+.wrap {
+  width: min(1180px, 91%);
+  margin: auto;
+}
+
+.row {
+  @include ui.row;
+  justify-content: space-between;
+}
+
+svg {
+  @include ui.square(18px);
+  flex-shrink: 0;
+  stroke-width: 1.85;
+}
+
+h2 {
+  @include ui.row(10px);
+  font-size: 19px;
+  letter-spacing: -0.55px;
+  font-weight: 750;
+
+  svg {
+    @include ui.square(22px);
+    color: var(--accent);
+  }
+
+  @include ui.mobile {
+    font-size: 16px;
+    gap: 6px;
+
+    svg {
+      width: 18px;
+    }
+  }
+
+  @include ui.compact {
+    svg {
+      display: none;
+    }
+  }
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+@include ui.mobile {
+  .wrap {
+    width: min(620px, calc(100% - 32px));
+  }
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+  button {
+    touch-action: manipulation;
+  }
+}

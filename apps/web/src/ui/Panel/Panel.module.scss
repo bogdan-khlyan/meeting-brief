@@ -1,0 +1,44 @@
+@use 'mixins' as ui;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+
+  &:focus-within {
+    border-color: var(--focus);
+  }
+}
+
+.toolbar {
+  @include ui.row;
+  justify-content: space-between;
+  margin: 0 25px;
+  border-bottom: 1px solid var(--divider);
+  min-height: 79px;
+
+  @include ui.mobile {
+    margin: 0 16px;
+    min-height: 64px;
+  }
+
+  @include ui.toolbar-actions;
+}
+
+@media (min-width: 801px) and (max-width: 940px) {
+  .toolbar {
+    margin: 0 16px;
+    h2 {
+      font-size: 16px;
+      gap: 6px;
+    }
+    button {
+      padding: 9px;
+      gap: 5px;
+    }
+  }
+}

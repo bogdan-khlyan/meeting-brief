@@ -1,0 +1,97 @@
+@use 'mixins' as ui;
+
+.output {
+  padding: 16px 25px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+
+  h3 {
+    font-size: 17px;
+    letter-spacing: -0.55px;
+  }
+
+  p {
+    white-space: pre-wrap;
+    margin: 8px 0 20px;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0 16px 34px;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  strong {
+    font-weight: 720;
+  }
+}
+
+.number {
+  @include ui.row;
+  @include ui.square(24px);
+  justify-content: center;
+  position: absolute;
+  top: 13px;
+  left: 0;
+  border-radius: 8px;
+  font-weight: 750;
+  font-size: 13px;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.meta {
+  @include ui.row(14px);
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 7px;
+
+  span {
+    @include ui.row(5px);
+    max-width: 100%;
+  }
+
+  svg {
+    @include ui.square(16px);
+  }
+}
+
+@include ui.mobile {
+  .output {
+    padding: 8px 16px 4px;
+    overflow: visible;
+    line-height: 1.6;
+
+    p {
+      margin: 3px 0 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--divider);
+    }
+  }
+
+  .meta {
+    gap: 5px 14px;
+    color: var(--action);
+    line-height: 1.5;
+
+    span {
+      align-items: flex-start;
+    }
+
+    svg {
+      margin-top: 2px;
+    }
+  }
+}

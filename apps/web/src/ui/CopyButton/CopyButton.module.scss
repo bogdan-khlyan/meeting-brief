@@ -1,0 +1,19 @@
+@use 'mixins' as ui;
+
+.copy svg {
+  @include ui.square(16px);
+}
+
+.copy {
+  font-size: 12px;
+}
+
+@include ui.mobile {
+  .copy {
+    min-height: 44px;
+    padding: 6px;
+    gap: 6px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,0 +1,69 @@
+@use 'mixins' as ui;
+
+.button {
+  @include ui.row;
+  border: 0;
+  border-radius: var(--radius-button);
+  cursor: pointer;
+  font: 650 14px var(--font-body);
+  padding: 9px;
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    transform 0.18s;
+
+  &:active:enabled {
+    transform: translateY(1px);
+  }
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.plain {
+  color: var(--action);
+  background: none;
+
+  &:hover:enabled {
+    color: var(--accent);
+    background: var(--action-hover);
+  }
+}
+
+.soft {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  padding: 9px 13px;
+  font-size: 13px;
+
+  &:hover:enabled {
+    background: var(--accent-soft-hover);
+    color: var(--accent);
+  }
+
+  svg {
+    @include ui.square(16px);
+  }
+}
+
+.primary {
+  justify-content: center;
+  background: var(--accent);
+  height: 54px;
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+  gap: 12px;
+  border-radius: 12px;
+
+  &:disabled {
+    background: var(--accent-disabled);
+  }
+  &:hover:enabled {
+    background: var(--accent-hover);
+  }
+
+  svg {
+    @include ui.square(21px);
+  }
+}

@@ -1,93 +1,174 @@
 # Meeting Brief
 
+Meeting Brief превращает текстовую расшифровку встречи в короткое резюме и список задач. После созвона можно сверить договорённости с исходным текстом, скопировать итоги в командный чат или забрать только задачи.
 
+[Локальный запуск](#локальный-запуск) · [Мобильный интерфейс](.github/assets/mobile.png) · [Как это работает](#как-это-работает) · [Проверки](#проверки) · [Настройки и API](#настройки-и-api)
 
-## Getting started
+![Слева — расшифровка встречи о запуске сайта, справа — резюме и три задачи с исполнителями и сроками](.github/assets/meeting-brief.png)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Локальный запуск
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Понадобятся Node.js 22.23.5 и pnpm 9.15.9. Версии закреплены в [.nvmrc](.nvmrc) и [package.json](package.json). Запустите приложение из корня репозитория.
 
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.devserver.host/test/meeting-brief.git
-git branch -M main
-git push -uf origin main
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-## Integrate with your tools
+**Без ключа.** Откройте [localhost:3000](http://localhost:3000), нажмите **«Пример встречи»**, затем **«Сформировать итоги»**. Для неизменённого примера браузер показывает [готовый результат](apps/web/src/components/features/brief/demo.ts). Так можно проверить интерфейс и копирование без обращения к DeepSeek.
 
-* [Set up project integrations](https://gitlab.devserver.host/test/meeting-brief/-/settings/integrations)
+**Со своей расшифровкой.** Создайте корневой `.env` из [.env.example](.env.example) командой `cp -n .env.example .env`, укажите ключ DeepSeek в `LLM_API_KEY` и перезапустите `pnpm dev`. Любой другой текст, включая отредактированный пример, при отправке попадёт в DeepSeek. Запросы расходуют баланс аккаунта.
 
-## Collaborate with your team
+Приложение не хранит историю. Если запрос завершится ошибкой, текст останется в редакторе и обработку можно будет повторить. При редактировании расшифровки прежние итоги сбрасываются.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Пример
 
-## Test and Deploy
+> Договорились выпустить первую версию в пятницу. Аня подготовит макет, Борис проверит форму до среды.
 
-Use the built-in continuous integration in GitLab.
+**Резюме.** Команда договорилась выпустить первую версию в пятницу.
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+| Задача | Ответственный | Срок |
+| --- | --- | --- |
+| Подготовить макет | Аня | Не указан |
+| Проверить форму | Борис | До среды |
 
-***
+Пятница относится к выпуску версии. В разговоре не уточнили, когда Аня должна закончить макет. Это различие учитывают и промпт, и серверная проверка ответа.
 
-# Editing this README
+## Как это работает
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+В репозитории два приложения на TypeScript. Они запускаются вместе через pnpm workspace.
 
-## Suggestions for a good README
+- **[Next.js и React](apps/web/src/components/features/brief)** отвечают за редактор и отображение итогов. На компьютере текст и результат видны рядом, на телефоне между ними можно переключаться без повторного запроса. Для стилей используются SCSS Modules.
+- **[Fastify](apps/server/src/modules/brief)** проверяет входные данные, ограничивает расход запросов и вызывает [DeepSeek](apps/server/src/integrations/deepseek/deepseek.client.ts). Браузер обращается к [маршруту Next.js](apps/web/src/app/api/brief/route.ts) на том же домене. Ключ доступен только Fastify.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Как проверяются задачи
 
-## Name
-Choose a self-explaining name for your project.
+1. [Системный промпт](apps/server/src/modules/brief/brief.prompt.ts) просит модель отличать принятые поручения от предложений и приводить дословные цитаты для действия, исполнителя и срока. Расшифровка передаётся отдельным сообщением.
+2. [Сервер](apps/server/src/modules/brief/brief.validation.ts) проверяет JSON через Zod. Из той же [схемы](apps/server/src/modules/brief/brief.schema.ts) строится описание формата для модели. Затем сервер [сверяет цитаты](apps/server/src/modules/brief/task-evidence.ts) с расшифровкой. Для имени и срока нужна связь с действием в пределах одного предложения и одной реплики.
+3. Если проверка выявила ошибки, [BriefService](apps/server/src/modules/brief/brief.service.ts) отправляет расшифровку повторно с замечаниями. При временной недоступности DeepSeek сервис повторяет прежний запрос. По умолчанию на всю обработку отводится до трёх попыток и 45 секунд.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Если исправить ответ не удалось, сервер может вернуть частичный результат. Он исключает задачи без подтверждения, а для неподтверждённых имён и сроков возвращает `null`.
+ Если все предложенные задачи пришлось отбросить и других пригодных ответов нет, пользователь увидит ошибку. Сообщение «Задачи не обсуждались» появляется только при корректном пустом списке.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## Проверки
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+```sh
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test
+pnpm test:e2e
+pnpm build
+```
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+[Серверные тесты](apps/server/test) проверяют API, обработку ответов модели, повторы и квоты. [Браузерные тесты](e2e/brief.spec.ts) покрывают демопример, копирование, ошибки и мобильные сценарии. Для них нужен установленный Google Chrome. Playwright сам запускает приложение, если порт 3000 свободен.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Оба набора тестов работают без ключа. Они проверяют поведение приложения на заданных ответах модели. Для проверки реальной генерации используйте собственный текст или пример из раздела API.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## Настройки и API
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Для локальной обработки собственного текста достаточно задать `LLM_API_KEY`. Остальные параметры имеют значения по умолчанию.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+<details>
+<summary><strong>Переменные окружения</strong></summary>
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Fastify читает корневой `.env`. Переменные процесса имеют приоритет. Значения проверяются при [запуске сервера](apps/server/src/config.ts).
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `LLM_API_KEY` | пусто | Ключ DeepSeek |
+| `LLM_PROVIDER` | `deepseek` | Единственный поддерживаемый провайдер |
+| `LLM_MODEL` | `deepseek-v4-pro` | Модель DeepSeek |
+| `LLM_MAX_RETRIES` | `2` | Дополнительные попытки, от 0 до 2 |
+| `LLM_TIMEOUT_MS` | `20000` | Таймаут одного обращения в миллисекундах |
+| `LLM_TOTAL_TIMEOUT_MS` | `45000` | Общий таймаут с паузами между попытками |
+| `DAILY_LIMIT` | `100` | Попытки генерации за сутки на один процесс |
+| `HOST` / `PORT` | `127.0.0.1` / `4000` | Адрес Fastify |
+| `TRUST_PROXY` | `false` | Доверять ближайшему прокси при определении IP |
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Next.js получает следующие настройки из окружения процесса, а не из корневого `.env`.
 
-## License
-For open source projects, say how it is licensed.
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `API_ORIGIN` | `http://127.0.0.1:4000` | Внутренний адрес Fastify |
+| `FORWARD_IP` | `false` | Передавать IP из `X-Real-IP` в Fastify через `X-Forwarded-For` |
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+</details>
+
+<details>
+<summary><strong>POST /api/brief — запрос, ответ и ошибки</strong></summary>
+
+Для вызова через Next.js нужен заголовок `X-Brief: 1`. Он не обеспечивает авторизацию. Следующая команда отправит платный запрос при настроенном ключе.
+
+```sh
+curl -i http://localhost:3000/api/brief \
+  -H 'Content-Type: application/json' \
+  -H 'X-Brief: 1' \
+  -d '{"transcript":"Договорились выпустить первую версию в пятницу. Аня подготовит макет, Борис проверит форму до среды."}'
+```
+
+Пример ответа `200 OK`
+
+```json
+{
+  "summary": "Команда договорилась выпустить первую версию в пятницу.",
+  "tasks": [
+    { "title": "Подготовить макет", "owner": "Аня", "deadline": null },
+    { "title": "Проверить форму", "owner": "Борис", "deadline": "до среды" }
+  ]
+}
+```
+
+Обязательное поле `transcript` принимает от 1 до 30 000 символов после обрезки пробелов по краям. Максимальный размер тела запроса — 192 000 байт. Если поручений нет, `tasks` содержит пустой массив. Поля `owner` и `deadline` присутствуют у каждой задачи, даже если их значение равно `null`.
+
+Ошибки приложения возвращаются в формате `{"error":"Сообщение"}`. Исключение — ответ `403` без тела от Next.js.
+
+| Код | Причина |
+| --- | --- |
+| 400 / 413 | Некорректный запрос или превышен лимит размера |
+| 403 | Отсутствует или неверно указан `X-Brief` |
+| 429 | Исчерпана минутная или суточная квота |
+| 500 | Внутренняя ошибка сервера |
+| 502 | Недоступен Fastify, ошибка провайдера или непригодный ответ модели |
+| 503 | Не задан ключ или заняты все слоты генерации |
+| 504 | Истёк таймаут обращения к модели |
+
+</details>
+
+## Развёртывание через GitLab CI
+
+При пуше в `main` [GitLab CI](.gitlab-ci.yml) собирает и запускает оба приложения на одном сервере. Задание выполняется на shell runner с тегами `prod` и `clients`. Образы остаются на этом хосте. Отдельный реестр не требуется.
+
+### Подготовка к первому запуску
+
+1. В GitLab откройте **Settings → CI/CD → Runners** и убедитесь, что проекту доступен runner `clients-prod`. На хосте нужны Docker с BuildKit, Compose v2 и curl.
+2. Защитите ветку `main`. В **Settings → CI/CD → Variables** добавьте `LLM_API_KEY` как защищённую и маскируемую переменную для окружения `production`. Ключ нужен только контейнеру Fastify. При необходимости задайте `DAILY_LIMIT` и `LLM_MODEL`.
+3. Направьте HTTPS-трафик с домена приложения на `127.0.0.1:4320`. Порт Fastify доступен только внутри сети [Compose](compose.yaml). Прокси должен перезаписывать `X-Real-IP`, поскольку Next.js передаёт этот адрес в Fastify для ограничения запросов.
+
+<details>
+<summary>Пример для блока server в Nginx</summary>
+
+```nginx
+location / {
+    client_max_body_size 192000;
+    proxy_pass http://127.0.0.1:4320;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_read_timeout 65s;
+}
+```
+
+</details>
+
+[Dockerfile](Dockerfile) запускает линтинг, проверку форматирования, типизацию и серверные тесты перед сборкой. Образы получают тег с SHA коммита. После сборки Compose обновляет только проект `meeting-brief` и ждёт готовности обоих сервисов. Затем CI отправляет пустой JSON через Next.js и проверяет, что Fastify вернул HTTP 400 без обращения к модели. Одновременные выкладки блокирует `resource_group`.
+
+Для проверки на хосте выполните `curl -fsS http://127.0.0.1:4320/ -o /dev/null`. Подключение к DeepSeek можно проверить собственным текстом через интерфейс.
+
+## Ограничения и дальнейшее развитие
+
+- **Точность.** Цитата подтверждает наличие фразы, но модель может неверно понять её смысл или пропустить поручение. Резюме проверяется только по формату. Полезно показывать исходные цитаты рядом с задачами и оценивать качество на наборе встреч с вручную размеченными договорённостями.
+- **Объём.** За один запрос можно обработать до 30 000 символов и получить до 40 задач. Для длинных встреч понадобится обработка по частям с учётом последующих уточнений и отмен.
+- **Нагрузка.** Fastify допускает 5 запросов в минуту с одного IP и 3 одновременных обращения к модели. Каждая попытка расходует суточную квоту. Счётчики хранятся в памяти и сбрасываются при перезапуске. Для нескольких экземпляров сервера потребуется общее хранилище лимитов.
+- **Конфиденциальность.** У приложения нет авторизации и базы данных. Для отправленных расшифровок действуют правила обработки данных DeepSeek. Не используйте конфиденциальные записи без разрешения.

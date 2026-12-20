@@ -1,0 +1,65 @@
+@use 'mixins' as ui;
+
+.result {
+  @include ui.mobile {
+    min-height: 370px;
+    scroll-margin: 20px;
+  }
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 0 20px 34px;
+
+  h3 {
+    font-size: 20px;
+    letter-spacing: -0.55px;
+  }
+
+  p {
+    margin-top: 9px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  > svg {
+    @include ui.square(38px);
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+
+  button {
+    margin-top: 16px;
+  }
+}
+
+.art {
+  background: url(/brief.svg) center/contain no-repeat;
+  width: 184px;
+  height: 143px;
+  margin-bottom: 18px;
+
+  @include ui.mobile {
+    height: 110px;
+  }
+}
+
+@include ui.mobile {
+  .empty {
+    padding: 28px 20px 38px;
+    overflow-wrap: anywhere;
+    h3 {
+      font-size: 19px;
+    }
+    button {
+      min-height: 46px;
+      font-size: 15px;
+      padding: 0 24px;
+    }
+  }
+}

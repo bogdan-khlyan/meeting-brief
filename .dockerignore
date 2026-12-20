@@ -1,0 +1,17 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.prettierrc
+!biome.json
+!playwright.config.ts
+!tsconfig.e2e.json
+!e2e/**
+!apps/*/package.json
+!apps/*/tsconfig*.json
+!apps/*/src/**
+!apps/server/test/**
+!apps/web/next.config.mjs
+!apps/web/public/**
+**/.env*
+**/node_modules

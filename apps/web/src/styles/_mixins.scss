@@ -1,0 +1,44 @@
+@use 'breakpoints';
+
+@mixin mobile {
+  @media (max-width: breakpoints.$mobile) {
+    @content;
+  }
+}
+
+@mixin compact {
+  @media (max-width: breakpoints.$compact) {
+    @content;
+  }
+}
+
+@mixin row($gap: 8px) {
+  display: flex;
+  align-items: center;
+  gap: $gap;
+}
+
+@mixin square($size) {
+  width: $size;
+  height: $size;
+}
+
+@mixin toolbar-actions {
+  @include mobile {
+    button {
+      min-height: 44px;
+      font-size: 13px;
+      padding: 7px;
+      gap: 5px;
+    }
+  }
+
+  @include compact {
+    button {
+      font-size: 12px;
+    }
+    button svg {
+      display: none;
+    }
+  }
+}

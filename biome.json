@@ -1,0 +1,11 @@
+{
+  "linter": {
+    "rules": {
+      "style": {
+        "noDescendingSpecificity": "off",
+        "useBlockStatements": "error",
+        "noNestedTernary": "error"
+      }
+    }
+  }
+}

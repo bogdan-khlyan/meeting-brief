@@ -1,0 +1,11 @@
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: rotate 1s linear infinite;
+  }
+}
+
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}

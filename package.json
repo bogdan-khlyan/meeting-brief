@@ -1,0 +1,25 @@
+{
+  "name": "meeting-brief",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "dev": "pnpm --parallel --filter brief-web --filter brief-server dev",
+    "dev:web": "pnpm --filter brief-web dev",
+    "dev:server": "pnpm --filter brief-server dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.e2e.json",
+    "lint": "biome lint apps/*/src apps/server/test e2e playwright.config.ts",
+    "test": "pnpm --filter brief-server test",
+    "test:e2e": "playwright test",
+    "format": "prettier --write \"apps/*/src/**/*.{ts,tsx,css,scss}\" \"apps/server/test/*.ts\" \"e2e/*.ts\" playwright.config.ts",
+    "format:check": "prettier --check \"apps/*/src/**/*.{ts,tsx,css,scss}\" \"apps/server/test/*.ts\" \"e2e/*.ts\" playwright.config.ts"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "@types/node": "26.6.12",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
+    "prettier": "3.10.3"
+  }
+}
