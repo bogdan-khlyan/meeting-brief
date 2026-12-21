@@ -113,22 +113,26 @@ test('Некорректный формат задачи не ломает ре�
 test.describe('На телефоне', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 360, height: 740 } })
 
-  test('вставка, повторный просмотр и правка без повторной генерации', async ({
+  test('длинный текст, повторный просмотр и правка без повторной генерации', async ({
     page,
   }) => {
     const text = 'Лена проверит текст. '.repeat(500)
-    await page.addInitScript((value) => {
-      Object.defineProperty(navigator.clipboard, 'readText', { value: async () => value })
-    }, text)
     let calls = 0
     await page.route('**/api/brief', (route) => {
       calls++
       return route.fulfill({ json: { summary: 'Обсудили текст', tasks: [] } })
     })
     await page.goto('/')
-    await page.getByText('Вставить из буфера').tap()
     const editor = page.getByRole('textbox')
+    await expect(editor).toHaveAttribute(
+      'placeholder',
+      'Вставьте или введите текст встречи…',
+    )
+    await editor.tap()
+    await expect(editor).toBeFocused()
+    await page.keyboard.insertText(text)
     await expect(editor).toHaveValue(text)
+    await expect(page.getByText('10 500 / 30 000')).toBeInViewport()
     await page.getByText('Сформировать итоги', { exact: true }).tap()
     await expect(page.getByText('Обсудили текст')).toBeInViewport()
     await expect(editor).toBeHidden()
@@ -148,8 +152,7 @@ test.describe('На телефоне', () => {
       Object.defineProperty(navigator, 'clipboard', { value: undefined })
     })
     await page.goto('/')
-    await page.getByText('Вставить из буфера').tap()
-    await expect(page.getByText(/Удерживайте поле/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Вставить из буфера' })).toHaveCount(0)
     await page.getByRole('textbox').fill('Отчёт за неделю')
     let retry = false
     await page.route('**/api/brief', (route) =>

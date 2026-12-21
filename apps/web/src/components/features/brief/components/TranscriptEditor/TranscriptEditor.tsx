@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { FileText, Trash2, ClipboardPaste, BookOpen, ArrowRight } from 'lucide-react'
+import { useId, useRef } from 'react'
+import { FileText, Trash2, BookOpen, ArrowRight } from 'lucide-react'
 import { MAX_TRANSCRIPT_LENGTH } from '@/api/brief/constants'
 
 import { demoTranscript } from '../../demo'
@@ -32,28 +32,9 @@ export function TranscriptEditor({
   hasResult,
 }: Props) {
   const editor = useRef<HTMLTextAreaElement>(null)
-  const [pasteHint, setPasteHint] = useState('')
-
-  const invalid = tooLong || Boolean(text && !text.trim())
-
-  async function paste() {
-    setPasteHint('')
-    try {
-      const value = await navigator.clipboard.readText()
-      if (editor.current?.value) {
-        return
-      }
-
-      if (value.trim()) {
-        edit(value)
-        return
-      }
-      setPasteHint('В буфере нет текста')
-    } catch {
-      setPasteHint('Удерживайте поле и выберите «Вставить»')
-    }
-    editor.current?.focus()
-  }
+  const descriptionId = useId()
+  const onlySpaces = text.length > 0 && !text.trim()
+  const invalid = tooLong || onlySpaces
 
   function hint() {
     if (tooLong) {
@@ -64,7 +45,7 @@ export function TranscriptEditor({
       return 'Готовый демопример'
     }
 
-    if (text && !text.trim()) {
+    if (onlySpaces) {
       return 'Введите текст'
     }
   }
@@ -107,13 +88,7 @@ export function TranscriptEditor({
       Очистить
     </Button>
   ) : (
-    <Button
-      variant="soft"
-      onClick={() => {
-        setPasteHint('')
-        edit(demoTranscript)
-      }}
-    >
+    <Button variant="soft" onClick={() => edit(demoTranscript)}>
       <BookOpen />
       Пример встречи
     </Button>
@@ -131,58 +106,40 @@ export function TranscriptEditor({
       }
       action={action}
     >
-      <div className={styles.field}>
+      <label className={styles.field}>
         <textarea
           ref={editor}
           aria-label="Текст расшифровки"
-          placeholder="Вставьте текст встречи сюда…"
+          aria-describedby={descriptionId}
+          aria-invalid={invalid}
+          placeholder="Вставьте или введите текст встречи…"
           value={text}
           readOnly={loading}
-          aria-invalid={invalid}
-          onChange={(e) => {
-            setPasteHint('')
-            edit(e.target.value)
-          }}
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-              void submit()
+          onChange={(event) => edit(event.target.value)}
+          onKeyDown={(event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+              submit()
             }
           }}
         />
 
-        {!text && (
-          <div className={styles.paste}>
-            <div className={styles.art} />
-            <Button onClick={paste}>
-              <ClipboardPaste /> Вставить из буфера
-            </Button>
-            <span>или введите текст вручную</span>
-          </div>
-        )}
-      </div>
-      <div className={styles.controls}>
-        {pasteHint && (
-          <p role="status" className={styles.hint}>
-            {pasteHint}
-          </p>
-        )}
-        <div className={`${styles.count} ${invalid ? styles.bad : ''}`}>
-          <span>
+        <span className={styles.details} id={descriptionId}>
+          <span aria-live="polite">{hint()}</span>
+          <span className={styles.count}>
             {text.length.toLocaleString('ru-RU')} /{' '}
             {MAX_TRANSCRIPT_LENGTH.toLocaleString('ru-RU')}
           </span>
-          {hint()}
-        </div>
+        </span>
+      </label>
 
-        <Button
-          variant="primary"
-          className={styles.submit}
-          disabled={!canSubmit}
-          onClick={submit}
-        >
-          {submitLabel()}
-        </Button>
-      </div>
+      <Button
+        variant="primary"
+        className={styles.submit}
+        disabled={!canSubmit}
+        onClick={submit}
+      >
+        {submitLabel()}
+      </Button>
     </Panel>
   )
 }

@@ -9,7 +9,7 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow-card);
 
-  &:focus-within {
+  &:focus-within:not(:has(textarea)) {
     border-color: var(--focus);
   }
 }
@@ -18,7 +18,7 @@
   @include ui.row;
   justify-content: space-between;
   margin: 0 25px;
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 1px solid var(--toolbar-divider, var(--divider));
   min-height: 79px;
 
   @include ui.mobile {
