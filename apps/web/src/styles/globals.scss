@@ -60,9 +60,6 @@ button:focus-visible {
   .wrap {
     width: min(620px, calc(100% - 32px));
   }
-  body:has(dialog[open]) {
-    overflow: hidden;
-  }
   button {
     touch-action: manipulation;
   }

@@ -1,5 +1,7 @@
 import { Header } from '@/components/layouts/Header.client'
 
+import { ModalsProvider } from '@/modals/provider/ModalsProvider'
+
 import '@fontsource-variable/manrope'
 import '@/styles/globals.scss'
 
@@ -14,8 +16,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ru">
       <body>
-        <Header />
-        {children}
+        <ModalsProvider>
+          <Header />
+          {children}
+        </ModalsProvider>
       </body>
     </html>
   )

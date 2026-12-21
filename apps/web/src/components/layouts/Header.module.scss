@@ -30,24 +30,6 @@
   stroke-width: 2.5;
 }
 
-.help p {
-  margin-top: 9px;
-  color: var(--muted);
-  line-height: 1.65;
-}
-
-.help {
-  padding: 28px;
-  max-width: min(460px, 94%);
-  border: none;
-  border-radius: var(--radius-card);
-  color: inherit;
-}
-
-.help::backdrop {
-  background: #25211d66;
-}
-
 @include ui.mobile {
   .inner {
     height: 62px;
@@ -70,24 +52,6 @@
     }
     svg {
       @include ui.square(23px);
-    }
-  }
-  .help {
-    position: fixed;
-    margin: auto auto 0;
-    width: 100%;
-    max-width: 100%;
-    max-height: 90dvh;
-    padding: 14px 20px max(26px, env(safe-area-inset-bottom));
-    border-radius: 22px 22px 0 0;
-    overscroll-behavior: contain;
-
-    button {
-      @include ui.square(44px);
-      justify-content: center;
-    }
-    h2 {
-      font-size: 20px;
     }
   }
 }

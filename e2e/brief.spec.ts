@@ -170,6 +170,8 @@ test.describe('На телефоне', () => {
     await page.getByRole('button', { name: 'Как это работает' }).tap()
     await expect(page.getByRole('dialog')).toBeInViewport()
     await page.getByRole('button', { name: 'Закрыть' }).tap()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
     const task = {
       title: 'Т'.repeat(300),
       owner: 'И'.repeat(120),
