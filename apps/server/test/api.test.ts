@@ -96,11 +96,18 @@ test('превышение таймаута возвращает 504', async () 
   assert.equal(response.statusCode, 504)
 })
 
-test('суточная квота ограничивает попытки генерации', async () => {
+test('суточная квота возвращает время до полуночи UTC', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-01-01T23:59:28.500Z') })
   const app = buildApp({ ...config, DAILY_LIMIT: 1 }, { generate: async () => ok })
 
   assert.equal((await post(app)).statusCode, 200)
-  assert.equal((await post(app)).statusCode, 429)
+  const response = await post(app)
+  assert.equal(response.statusCode, 429)
+  assert.equal(response.json().code, 'DAILY_LIMIT_EXCEEDED')
+  assert.equal(response.json().retryAfter, 32)
+  assert.equal(response.headers['retry-after'], '32')
+  t.mock.timers.tick(32_000)
+  assert.equal((await post(app)).statusCode, 200)
 })
 
 test('шестой запрос за минуту с одного IP возвращает 429', async () => {
@@ -110,7 +117,12 @@ test('шестой запрос за минуту с одного IP возвр�
     assert.equal((await post(app)).statusCode, 200)
   }
 
-  assert.equal((await post(app)).statusCode, 429)
+  const response = await post(app)
+  assert.equal(response.statusCode, 429)
+  const { code, retryAfter } = response.json()
+  assert.equal(code, 'RATE_LIMIT_EXCEEDED')
+  assert.ok(retryAfter > 0 && retryAfter <= 60)
+  assert.equal(response.headers['retry-after'], String(retryAfter))
 })
 
 test('DeepSeek Chat Completions', async (t) => {
@@ -172,7 +184,10 @@ test('ограничение параллельных обращений и ос
   const app = buildApp(config, { generate })
   const pending = Promise.all([post(app), post(app), post(app)])
   await started.promise
-  assert.equal((await post(app)).statusCode, 503)
+  const busy = await post(app)
+  assert.equal(busy.statusCode, 503)
+  assert.equal(busy.json().code, 'SERVICE_BUSY')
+  assert.equal(busy.headers['retry-after'], undefined)
 
   gate.resolve()
   await pending

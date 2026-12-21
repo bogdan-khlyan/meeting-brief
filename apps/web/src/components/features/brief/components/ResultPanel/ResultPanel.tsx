@@ -1,20 +1,27 @@
-import { ClipboardList, Check, AlertCircle, RotateCw } from 'lucide-react'
-
-import type { BriefState } from '../../hooks/useBrief'
-import { BriefResult, formatTasks } from '../BriefResult/BriefResult'
+import { ArrowLeft, ClipboardList, Check } from 'lucide-react'
 
 import { CopyButton } from '@/ui/CopyButton/CopyButton'
 import { Button } from '@/ui/Button/Button'
 import { Panel } from '@/ui/Panel/Panel'
 import { Spinner } from '@/ui/Spinner/Spinner'
+import type { BriefState } from '../../hooks/useBrief'
+import { demoBrief } from '../../demo'
+import { BriefResult, formatTasks } from '../BriefResult/BriefResult'
+import { BriefErrorState } from '../BriefErrorState/BriefErrorState'
 
 import styles from './ResultPanel.module.scss'
 
-type Props = { state: BriefState; retry: () => void }
+type Props = {
+  state: BriefState
+  retry: () => void
+  canSubmit: boolean
+  retryLabel?: string
+  setShowDemo: (show: boolean) => void
+}
 
-export function ResultPanel({ state, retry }: Props) {
-  const brief = state.status === 'success' ? state.data : null
-  const demo = state.status === 'success' && state.demo
+export function ResultPanel({ state, setShowDemo, retry, retryLabel, canSubmit }: Props) {
+  const demo = state.status === 'demo' || state.status === 'preview'
+  const brief = state.status === 'success' ? state.data : demo && demoBrief
   const fullText =
     brief &&
     [
@@ -25,10 +32,19 @@ export function ResultPanel({ state, retry }: Props) {
       formatTasks(brief.tasks) || 'Задачи не обсуждались.',
     ].join('\n')
 
+  const action =
+    state.status === 'preview' ? (
+      <Button onClick={() => setShowDemo(false)}>
+        <ArrowLeft /> Назад
+      </Button>
+    ) : (
+      fullText && <CopyButton label="Копировать всё" value={fullText} />
+    )
+
   return (
     <Panel
       data-panel="result"
-      aria-live="polite"
+      aria-live={brief ? 'polite' : 'off'}
       className={styles.result}
       title={
         <>
@@ -36,50 +52,27 @@ export function ResultPanel({ state, retry }: Props) {
           {demo ? 'Демопример' : 'Результат'}
         </>
       }
-      action={fullText && <CopyButton label="Копировать всё" value={fullText} />}
+      action={action}
     >
-      {state.status === 'success' ? (
-        <BriefResult data={state.data} />
-      ) : (
-        <div className={styles.empty}>
-          <PanelMessage state={state} retry={retry} />
-        </div>
+      {brief && <BriefResult data={brief} />}
+      {state.status === 'error' && (
+        <BriefErrorState
+          failure={state.failure}
+          retryLabel={retryLabel}
+          retry={retry}
+          canSubmit={canSubmit}
+          previewDemo={() => setShowDemo(true)}
+        />
       )}
-    </Panel>
-  )
-}
-
-function PanelMessage({
-  state,
-  retry,
-}: {
-  state: Exclude<BriefState, { status: 'success' }>
-  retry: () => void
-}) {
-  switch (state.status) {
-    case 'loading':
-      return (
-        <>
+      {state.status === 'loading' && (
+        <div className={styles.empty} role="status">
           <Spinner />
           <h3>Анализируем встречу</h3>
           <p>Выделяем главное и проверяем задачи…</p>
-        </>
-      )
-    case 'error':
-      return (
-        <>
-          <AlertCircle />
-          <h3>Не удалось сформировать итоги</h3>
-          <p>{state.message}</p>
-          <Button variant="soft" onClick={retry}>
-            <RotateCw />
-            Повторить
-          </Button>
-        </>
-      )
-    case 'idle':
-      return (
-        <>
+        </div>
+      )}
+      {state.status === 'idle' && (
+        <div className={styles.empty}>
           <div className={styles.art} aria-hidden="true" />
           <h3>Здесь появятся итоги</h3>
           <p>
@@ -87,7 +80,8 @@ function PanelMessage({
             <br />
             «Сформировать итоги»
           </p>
-        </>
-      )
-  }
+        </div>
+      )}
+    </Panel>
+  )
 }

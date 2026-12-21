@@ -20,22 +20,34 @@ export async function POST(request: Request): Promise<Response> {
 
   const origin = process.env.API_ORIGIN || DEFAULT_API_ORIGIN
 
+  const signal = AbortSignal.timeout(PROXY_TIMEOUT_MS)
+
   try {
     const upstream = await fetch(new URL('/api/brief', origin), {
       method: 'POST',
       headers: upstreamHeaders(request),
       body: request.body,
       duplex: 'half',
-      signal: AbortSignal.timeout(PROXY_TIMEOUT_MS),
+      signal,
     } as RequestInit)
 
     const payload: unknown = await upstream.json()
 
+    const headers = new Headers({ 'Cache-Control': 'no-store' })
+    const retryAfter = upstream.headers.get('retry-after')
+    if (retryAfter) {
+      headers.set('Retry-After', retryAfter)
+    }
+
     return Response.json(payload, {
       status: upstream.status,
-      headers: { 'Cache-Control': 'no-store' },
+      headers,
     })
   } catch {
+    if (signal.aborted) {
+      return Response.json({ error: 'Сервер не ответил вовремя.' }, { status: 504 })
+    }
+
     return Response.json({ error: 'Нет связи с сервером.' }, { status: 502 })
   }
 }

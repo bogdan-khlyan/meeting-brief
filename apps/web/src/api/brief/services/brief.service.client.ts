@@ -1,38 +1,44 @@
-import type { Brief, BriefTask } from '../types'
+import { parseBriefFailure } from '../errors'
+import type { Brief, BriefTask, BriefResponse } from '../types'
 
 const REQUEST_TIMEOUT_MS = 55_000
 
-export class BriefRequestError extends Error {}
+export async function createBrief(transcript: string): Promise<BriefResponse> {
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
 
-export async function createBrief(transcript: string): Promise<Brief> {
-  const response = await fetch('/api/brief', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Brief': '1',
-    },
-    body: JSON.stringify({ transcript }),
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  })
+  try {
+    const response = await fetch('/api/brief', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Brief': '1' },
+      body: JSON.stringify({ transcript }),
+      signal,
+    })
 
-  const payload: unknown = await response.json()
+    const payload: unknown = await response.json().catch(() => null)
+    signal.throwIfAborted()
 
-  if (!response.ok) {
-    const message =
-      payload && typeof payload === 'object' && 'error' in payload ? payload.error : null
+    if (!response.ok) {
+      return { status: 'error', failure: parseBriefFailure(response, payload) }
+    }
 
-    throw new BriefRequestError(
-      typeof message === 'string' && message.trim()
-        ? message
-        : 'Сервис временно недоступен.',
-    )
+    if (!isBrief(payload)) {
+      return {
+        status: 'error',
+        failure: { kind: 'technical', message: 'Сервис вернул некорректный результат.' },
+      }
+    }
+
+    return { status: 'success', data: payload }
+  } catch {
+    if (signal.aborted) {
+      return { status: 'error', failure: { kind: 'timeout' } }
+    }
+
+    return {
+      status: 'error',
+      failure: { kind: 'technical', message: 'Проверьте соединение и повторите запрос.' },
+    }
   }
-
-  if (!isBrief(payload)) {
-    throw new BriefRequestError('Сервис вернул некорректный результат.')
-  }
-
-  return payload
 }
 
 function isBrief(value: unknown): value is Brief {

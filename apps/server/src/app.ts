@@ -2,7 +2,7 @@ import Fastify from 'fastify'
 import rateLimit from '@fastify/rate-limit'
 
 import type { Config } from './config.js'
-import { registerErrorHandler } from './http/errors.js'
+import { AppError, registerErrorHandler } from './http/errors.js'
 import { DeepSeekClient } from './integrations/deepseek/deepseek.client.js'
 import { registerBriefRoutes } from './modules/brief/brief.routes.js'
 import { BriefService, type BriefClient } from './modules/brief/brief.service.js'
@@ -31,7 +31,14 @@ export function buildApp(
   })
 
   registerErrorHandler(app)
-  app.register(rateLimit, { global: false })
+  app.register(rateLimit, {
+    global: false,
+    errorResponseBuilder: (_, { ttl }) =>
+      new AppError(429, 'Слишком много запросов.', {
+        code: 'RATE_LIMIT_EXCEEDED',
+        retryAfter: Math.max(1, Math.ceil(ttl / 1000)),
+      }),
+  })
 
   app.get('/health', () => ({ ok: true }))
   app.register(async (api) => registerBriefRoutes(api, brief))

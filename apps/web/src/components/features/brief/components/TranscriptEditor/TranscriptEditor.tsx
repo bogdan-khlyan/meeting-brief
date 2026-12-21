@@ -19,6 +19,7 @@ type Props = {
   tooLong: boolean
   isDemo: boolean
   hasResult: boolean
+  blockedLabel?: string
 }
 
 export function TranscriptEditor({
@@ -30,6 +31,7 @@ export function TranscriptEditor({
   tooLong,
   isDemo,
   hasResult,
+  blockedLabel,
 }: Props) {
   const editor = useRef<HTMLTextAreaElement>(null)
   const descriptionId = useId()
@@ -51,6 +53,10 @@ export function TranscriptEditor({
   }
 
   function submitLabel() {
+    if (blockedLabel) {
+      return blockedLabel
+    }
+
     if (loading) {
       return (
         <>
@@ -135,6 +141,7 @@ export function TranscriptEditor({
       <Button
         variant="primary"
         className={styles.submit}
+        data-blocked={Boolean(blockedLabel)}
         disabled={!canSubmit}
         onClick={submit}
       >

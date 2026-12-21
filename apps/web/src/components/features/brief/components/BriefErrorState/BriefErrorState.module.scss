@@ -1,0 +1,81 @@
+@use 'mixins' as ui;
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: auto;
+  padding: 24px 20px 36px;
+  max-width: 410px;
+  overflow-wrap: anywhere;
+
+  h3 {
+    font-size: 20px;
+    line-height: 1.3;
+    letter-spacing: -0.5px;
+    text-wrap: balance;
+  }
+
+  p {
+    margin-top: 10px;
+    color: var(--muted);
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  button {
+    margin-top: 20px;
+    min-height: 44px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+
+    &:disabled {
+      background: var(--page);
+      color: var(--action);
+    }
+  }
+}
+
+.art {
+  @include ui.square(88px);
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+
+  svg {
+    @include ui.square(60px);
+    padding: 11px;
+    border-radius: 18px;
+    border: 1px solid #ffd6bc;
+    color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 5px 12px #cd581f1a;
+    transform: rotate(-7deg);
+  }
+}
+
+@include ui.mobile {
+  @media (max-height: 650px) {
+    .art {
+      @include ui.square(60px);
+      margin-bottom: 12px;
+
+      svg {
+        @include ui.square(44px);
+        padding: 8px;
+        border-radius: 12px;
+      }
+    }
+  }
+
+  .error {
+    padding: 24px 14px 30px;
+
+    h3 {
+      font-size: 19px;
+    }
+  }
+}

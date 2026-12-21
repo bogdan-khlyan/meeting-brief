@@ -14,9 +14,10 @@ function isMobile() {
 }
 
 export function BriefWorkspace() {
-  const { state, editor, submit } = useBrief()
+  const { result, editor, submit } = useBrief()
+  const { state } = result
   const [view, setView] = useState<'editor' | 'result'>('editor')
-  const hasResult = state.status === 'success'
+  const hasResult = state.status === 'success' || state.status === 'demo'
 
   function show(next: 'editor' | 'result') {
     setView(next)
@@ -57,7 +58,7 @@ export function BriefWorkspace() {
         </nav>
       )}
       <TranscriptEditor {...editor} hasResult={hasResult} submit={handleSubmit} />
-      <ResultPanel state={state} retry={handleSubmit} />
+      <ResultPanel {...result} retry={handleSubmit} />
     </div>
   )
 }

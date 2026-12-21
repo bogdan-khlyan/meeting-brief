@@ -1,9 +1,14 @@
 import type { FastifyInstance } from 'fastify'
 
+type ErrorDetails =
+  | { code: 'RATE_LIMIT_EXCEEDED' | 'DAILY_LIMIT_EXCEEDED'; retryAfter: number }
+  | { code: 'SERVICE_BUSY' }
+
 export class AppError extends Error {
   constructor(
     readonly statusCode: number,
     message: string,
+    readonly details?: ErrorDetails,
   ) {
     super(message)
   }
@@ -11,8 +16,6 @@ export class AppError extends Error {
 
 function publicMessage(status: number): string {
   switch (status) {
-    case 429:
-      return 'Слишком много запросов. Повторите через минуту.'
     case 413:
       return 'Текст слишком большой.'
     default:
@@ -25,6 +28,12 @@ export function registerErrorHandler(app: FastifyInstance) {
     const status = error.statusCode ?? 500
     const message = error instanceof AppError ? error.message : publicMessage(status)
 
-    return reply.code(status).send({ error: message })
+    const details = error instanceof AppError ? error.details : undefined
+
+    if (details && 'retryAfter' in details) {
+      reply.header('Retry-After', details.retryAfter)
+    }
+
+    return reply.code(status).send({ error: message, ...details })
   })
 }
