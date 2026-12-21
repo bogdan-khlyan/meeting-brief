@@ -120,3 +120,29 @@ test('срок из соседней реплики нельзя присоед�
   ])
   assert.equal(result.issues.length, 1)
 })
+
+test('После удаления неверного срока объединяет дубли и сохраняет исходный индекс ошибки', () => {
+  const task = {
+    title: 'Подготовить макет',
+    owner: 'Аня',
+    deadline: null,
+    evidence: { task: 'Аня подготовит макет', owner: 'Аня', deadline: null },
+  }
+  const duplicate = {
+    ...task,
+    deadline: 'в пятницу',
+    evidence: { ...task.evidence, deadline: 'в пятницу' },
+  }
+
+  const result = validateBrief(
+    { summary: 'Релиз в пятницу.', tasks: [task, duplicate] },
+    'Релиз в пятницу. Аня подготовит макет.',
+  )
+
+  assert.deepEqual(result.brief?.tasks, [
+    { title: task.title, owner: 'Аня', deadline: null },
+  ])
+  assert.deepEqual(result.issues, [
+    'tasks[1].deadline: нет общей цитаты действия и значения в одном предложении',
+  ])
+})

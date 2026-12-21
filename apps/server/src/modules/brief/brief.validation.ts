@@ -1,10 +1,4 @@
 import { generatedBrief, type Brief, type GeneratedTask } from './brief.schema.js'
-import {
-  confirmsAction,
-  confirmsField,
-  normalize,
-  normalizeTranscript,
-} from './task-evidence.js'
 
 export type ValidationResult = {
   brief?: Brief
@@ -23,16 +17,29 @@ export function validateBrief(raw: unknown, transcript: string): ValidationResul
     return { issues }
   }
 
-  const source = normalizeTranscript(transcript)
+  // Переносы строк отделяют реплики. Цитата не должна склеивать соседние строки.
+  const source = transcript.split(/\r?\n/u).map(normalizeWhitespace).join('\n')
   const issues: string[] = []
   const uniqueTasks = new Map<string, Brief['tasks'][number]>()
 
   for (const [index, task] of parsed.data.tasks.entries()) {
-    const verified = verifyTask(task, source, index, issues)
+    const verified = validateTask(task, source)
+    const path = `tasks[${index}]`
 
-    if (verified) {
-      uniqueTasks.set(JSON.stringify(verified), verified)
+    if (!verified) {
+      issues.push(`${path}: нужна дословная цитата действия из одного предложения`)
+      continue
     }
+
+    for (const field of ['owner', 'deadline'] as const) {
+      if (task[field] !== verified[field]) {
+        issues.push(
+          `${path}.${field}: нет общей цитаты действия и значения в одном предложении`,
+        )
+      }
+    }
+
+    uniqueTasks.set(JSON.stringify(verified), verified)
   }
 
   const tasks = [...uniqueTasks.values()]
@@ -45,33 +52,82 @@ export function validateBrief(raw: unknown, transcript: string): ValidationResul
   return { brief: { summary: parsed.data.summary, tasks }, issues }
 }
 
-function verifyTask(
+function validateTask(
   task: GeneratedTask,
-  source: string,
-  index: number,
-  issues: string[],
+  transcript: string,
 ): Brief['tasks'][number] | null {
-  const action = normalize(task.evidence.task)
-  const path = `tasks[${index}]`
-
-  if (!confirmsAction(source, action)) {
-    issues.push(`${path}: нужна дословная цитата действия из одного предложения`)
+  const taskQuote = normalizeWhitespace(task.evidence.task)
+  if (!hasTaskQuote(transcript, taskQuote)) {
     return null
   }
 
-  // Если само поручение подтверждено, его можно показать и без имени или срока.
-  const verified = { title: task.title, owner: task.owner, deadline: task.deadline }
+  // Подтверждённое поручение остаётся в итогах даже без исполнителя или срока.
+  return {
+    title: task.title,
+    owner: validateTaskField(task, 'owner', transcript),
+    deadline: validateTaskField(task, 'deadline', transcript),
+  }
+}
 
-  for (const field of ['owner', 'deadline'] as const) {
-    const value = task[field]
-
-    if (value !== null && !confirmsField(source, action, value, task.evidence[field])) {
-      verified[field] = null
-      issues.push(
-        `${path}.${field}: нет общей цитаты действия и значения в одном предложении`,
-      )
-    }
+function validateTaskField(
+  task: GeneratedTask,
+  field: 'owner' | 'deadline',
+  transcript: string,
+): string | null {
+  const value = task[field]
+  const evidence = task.evidence[field]
+  if (value === null || !evidence) {
+    return null
   }
 
-  return verified
+  const quote = normalizeWhitespace(evidence)
+  if (
+    crossesSentenceBoundary(quote) ||
+    !containsExactPhrase(quote, normalizeWhitespace(value))
+  ) {
+    return null
+  }
+
+  const taskQuote = normalizeWhitespace(task.evidence.task)
+
+  // Короткая цитата имени или срока уже входит в проверенную цитату поручения.
+  if (containsExactPhrase(taskQuote, quote)) {
+    return value
+  }
+
+  // Если цитата шире поручения, проверяем её целиком вместе с именем или сроком.
+  if (containsExactPhrase(quote, taskQuote)) {
+    return containsExactPhrase(transcript, quote) ? value : null
+  }
+
+  // Отдельная цитата должна стоять сразу до или после поручения в одном предложении.
+  const adjacent =
+    hasTaskQuote(transcript, `${quote} ${taskQuote}`) ||
+    hasTaskQuote(transcript, `${taskQuote} ${quote}`)
+
+  return adjacent ? value : null
+}
+
+function hasTaskQuote(transcript: string, taskQuote: string): boolean {
+  return !crossesSentenceBoundary(taskQuote) && containsExactPhrase(transcript, taskQuote)
+}
+
+function crossesSentenceBoundary(quote: string): boolean {
+  // Разделитель с пробелом внутри цитаты может связывать разные поручения.
+  // Знак в конце цитаты допустим.
+  return /[.!?;]\s/u.test(quote)
+}
+
+function containsExactPhrase(text: string, phrase: string): boolean {
+  // Спецсимволы в цитате должны совпадать буквально, например в «C++».
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+  // По краям исключаем буквы и цифры, чтобы «5 мая» не совпало с частью «15 мая».
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u')
+
+  return pattern.test(text)
+}
+
+function normalizeWhitespace(text: string): string {
+  return text.replace(/\s+/gu, ' ').trim()
 }
